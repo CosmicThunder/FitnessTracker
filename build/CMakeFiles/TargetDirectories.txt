@@ -1,0 +1,3 @@
+/Users/kashishagrawal/FitnessTracker/build/CMakeFiles/fitness_tracker.dir
+/Users/kashishagrawal/FitnessTracker/build/CMakeFiles/edit_cache.dir
+/Users/kashishagrawal/FitnessTracker/build/CMakeFiles/rebuild_cache.dir

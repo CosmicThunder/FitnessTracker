@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitTrack · Workout Database</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0a0a0f; color: #fff; padding: 40px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { margin-bottom: 30px; }
+        .filters { display: flex; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; }
+        .filter-btn { padding: 10px 20px; background: #1e293b; border: none; border-radius: 20px; color: #fff; cursor: pointer; }
+        .filter-btn.active { background: #10b981; }
+        .workout-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .workout-card { background: #0f172a; border-radius: 16px; padding: 20px; border: 1px solid #1e293b; }
+        .workout-card h3 { margin-bottom: 8px; color: #60a5fa; cursor: pointer; }
+        .workout-card h3:hover { text-decoration: underline; }
+        .workout-category { color: #94a3b8; font-size: 14px; margin-bottom: 12px; }
+        .workout-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+        .stat { background: #1e293b; padding: 10px; border-radius: 8px; text-align: center; }
+        .stat-value { font-weight: 700; color: #60a5fa; font-size: 20px; }
+        .stat-label { font-size: 12px; color: #94a3b8; }
+        .intensity-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; margin-top: 8px; }
+        .intensity-Very.High { background: #dc2626; color: #fff; }
+        .intensity-High { background: #ef4444; color: #fff; }
+        .intensity-Moderate { background: #f59e0b; color: #fff; }
+        .intensity-Low { background: #10b981; color: #fff; }
+        .intensity-Very.Low { background: #6b7280; color: #fff; }
+        .card-buttons { display: flex; gap: 10px; margin-top: 15px; }
+        .info-btn, .select-btn { flex: 1; padding: 10px; border: none; border-radius: 8px; cursor: pointer; font-weight: 500; }
+        .info-btn { background: #334155; color: #fff; }
+        .info-btn:hover { background: #475569; }
+        .select-btn { background: #10b981; color: #fff; }
+        .select-btn:hover { background: #059669; }
+        .search-box { margin-bottom: 20px; }
+        .search-box input { width: 100%; max-width: 400px; padding: 14px 16px; background: #1e293b; border: 2px solid #334155; border-radius: 12px; color: #fff; font-size: 16px; }
+        .back-link { display: inline-block; margin-top: 30px; color: #94a3b8; text-decoration: none; }
+        
+        /* Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: #0f172a; border-radius: 20px; padding: 30px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; border: 1px solid #1e293b; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h2 { color: #60a5fa; font-size: 24px; }
+        .close-btn { background: none; border: none; color: #94a3b8; font-size: 28px; cursor: pointer; }
+        .close-btn:hover { color: #fff; }
+        .modal-body { margin-bottom: 25px; }
+        .instruction-detail { margin: 15px 0; }
+        .instruction-detail h3 { color: #cbd5e1; margin-bottom: 10px; }
+        .instruction-detail p { color: #94a3b8; line-height: 1.6; background: #1e293b; padding: 15px; border-radius: 12px; }
+        .modal-footer { display: flex; gap: 15px; margin-top: 25px; }
+        .modal-btn { flex: 1; padding: 14px; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 16px; }
+        .modal-btn.back { background: #334155; color: #fff; }
+        .modal-btn.back:hover { background: #475569; }
+        .modal-btn.select { background: #10b981; color: #fff; }
+        .modal-btn.select:hover { background: #059669; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏋️ Workout Database</h1>
+        
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search exercises...">
+        </div>
+        
+        <div class="filters" id="filters">
+            <button class="filter-btn active" data-category="all">All</button>
+            <button class="filter-btn" data-category="Cardio">Cardio</button>
+            <button class="filter-btn" data-category="Strength">Strength</button>
+            <button class="filter-btn" data-category="Sports">Sports</button>
+            <button class="filter-btn" data-category="Flexibility">Flexibility</button>
+            <button class="filter-btn" data-category="HIIT">HIIT</button>
+        </div>
+        
+        <div class="workout-grid" id="workoutGrid"></div>
+        
+        <a href="/add-workout" class="back-link">← Back to Add Workout</a>
+    </div>
+    
+    <!-- Info Modal -->
+    <div class="modal" id="infoModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalWorkoutName">Exercise Name</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <span class="workout-category" id="modalCategory">Category</span>
+                <span class="intensity-badge" id="modalIntensity" style="margin-left: 10px;">Intensity</span>
+                
+                <div class="workout-stats" style="margin: 20px 0;">
+                    <div class="stat">
+                        <div class="stat-value" id="modalCalories">0</div>
+                        <div class="stat-label">Calories/min</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="modal30min">0</div>
+                        <div class="stat-label">30 min burn</div>
+                    </div>
+                </div>
+                
+                <p style="color: #94a3b8; margin: 15px 0;" id="modalDescription">Description</p>
+                
+                <div class="instruction-detail">
+                    <h3>📋 Instructions</h3>
+                    <p id="modalInstructions">Instructions will appear here...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn back" onclick="closeModal()">← Back</button>
+                <button class="modal-btn select" onclick="selectAndGoToAddWorkout()">Select →</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let allWorkouts = [];
+        let currentCategory = 'all';
+        let selectedWorkout = null;
+        
+        async function loadWorkouts() {
+            try {
+                const res = await fetch('/api/workout/all');
+                const data = await res.json();
+                allWorkouts = data.workouts;
+                displayWorkouts();
+            } catch (e) {
+                console.error('Error loading workouts:', e);
+            }
+        }
+        
+        function displayWorkouts() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allWorkouts.filter(workout => {
+                const matchesCategory = currentCategory === 'all' || workout.category === currentCategory;
+                const matchesSearch = workout.name.toLowerCase().includes(searchTerm);
+                return matchesCategory && matchesSearch;
+            });
+            
+            const grid = document.getElementById('workoutGrid');
+            grid.innerHTML = '';
+            
+            filtered.forEach(workout => {
+                const card = document.createElement('div');
+                card.className = 'workout-card';
+                card.innerHTML = `
+                    <h3 onclick='showInfo(${JSON.stringify(workout).replace(/'/g, "&apos;")})'>${workout.name}</h3>
+                    <div class="workout-category">${workout.category}</div>
+                    <span class="intensity-badge intensity-${workout.intensity.replace(' ', '')}">${workout.intensity}</span>
+                    <div class="workout-stats">
+                        <div class="stat">
+                            <div class="stat-value">${workout.caloriesPerMinute}</div>
+                            <div class="stat-label">cal/min</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">${workout.caloriesPerMinute * 30}</div>
+                            <div class="stat-label">30 min</div>
+                        </div>
+                    </div>
+                    <p style="font-size: 13px; color: #94a3b8; margin: 10px 0;">${workout.description}</p>
+                    <div class="card-buttons">
+                        <button class="info-btn" onclick='showInfo(${JSON.stringify(workout).replace(/'/g, "&apos;")})'>ℹ️ Info</button>
+                        <button class="select-btn" onclick='selectWorkoutDirect(${JSON.stringify(workout).replace(/'/g, "&apos;")})'>✓ Select</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+        
+        function showInfo(workout) {
+            selectedWorkout = workout;
+            
+            document.getElementById('modalWorkoutName').textContent = workout.name;
+            document.getElementById('modalCategory').textContent = workout.category;
+            document.getElementById('modalIntensity').textContent = workout.intensity;
+            document.getElementById('modalIntensity').className = 'intensity-badge intensity-' + workout.intensity.replace(' ', '');
+            document.getElementById('modalCalories').textContent = workout.caloriesPerMinute;
+            document.getElementById('modal30min').textContent = workout.caloriesPerMinute * 30;
+            document.getElementById('modalDescription').textContent = workout.description;
+            document.getElementById('modalInstructions').textContent = workout.instructions;
+            
+            document.getElementById('infoModal').classList.add('active');
+        }
+        
+        function closeModal() {
+            document.getElementById('infoModal').classList.remove('active');
+            selectedWorkout = null;
+        }
+        
+        function selectWorkoutDirect(workout) {
+            localStorage.setItem('selectedWorkout', JSON.stringify(workout));
+            window.location.href = '/add-workout';
+        }
+        
+        function selectAndGoToAddWorkout() {
+            if (selectedWorkout) {
+                localStorage.setItem('selectedWorkout', JSON.stringify(selectedWorkout));
+                window.location.href = '/add-workout';
+            }
+        }
+        
+        document.getElementById('infoModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+        
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentCategory = btn.dataset.category;
+                displayWorkouts();
+            });
+        });
+        
+        document.getElementById('searchInput').addEventListener('input', displayWorkouts);
+        
+        loadWorkouts();
+    </script>
+</body>
+</html>

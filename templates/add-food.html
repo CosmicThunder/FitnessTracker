@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitTrack · Add Food</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0a0a0f; color: #fff; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .container { max-width: 600px; width: 100%; background: #0f172a; border-radius: 20px; padding: 40px; }
+        h1 { margin-bottom: 30px; text-align: center; color: #fff; }
+        h2 { font-size: 18px; margin-bottom: 15px; color: #cbd5e1; }
+        .search-section { margin-bottom: 30px; }
+        .search-box { position: relative; }
+        .search-box input { width: 100%; padding: 14px 16px; background: #1e293b; border: 2px solid #334155; border-radius: 12px; color: #fff; font-size: 16px; }
+        .search-box input:focus { outline: none; border-color: #10b981; }
+        .search-results { max-height: 300px; overflow-y: auto; margin-top: 8px; border-radius: 12px; background: #1e293b; }
+        .search-item { padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+        .search-item:hover { background: #2a3a5a; }
+        .search-item-name { font-weight: 500; }
+        .search-item-calories { color: #60a5fa; font-size: 14px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; color: #cbd5e1; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+        .form-group input { width: 100%; padding: 14px 16px; background: #1e293b; border: 2px solid #334155; border-radius: 12px; color: #fff; font-size: 16px; }
+        .form-group input:focus { outline: none; border-color: #10b981; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .btn { width: 100%; padding: 16px; background: #10b981; border: none; border-radius: 12px; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+        .btn.secondary { background: #334155; margin-top: 10px; }
+        .btn:hover { opacity: 0.9; }
+        .back-link { display: block; text-align: center; margin-top: 20px; color: #94a3b8; text-decoration: none; }
+        .recipe-box { background: #1e293b; padding: 16px; border-radius: 12px; margin-top: 10px; }
+        .recipe-box h3 { margin-bottom: 8px; color: #cbd5e1; }
+        .recipe-box p { color: #94a3b8; line-height: 1.6; }
+        .category-tag { background: #334155; padding: 2px 8px; border-radius: 20px; font-size: 12px; color: #94a3b8; margin-left: 8px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍎 Add Food</h1>
+        
+        <div class="search-section">
+            <h2>Search Food Database</h2>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Type to search foods..." autocomplete="off">
+            </div>
+            <div class="search-results" id="searchResults"></div>
+        </div>
+        
+        <h2>Or Enter Manually</h2>
+        
+        <form id="foodForm">
+            <div class="form-group">
+                <label>Food Name</label>
+                <input type="text" id="foodName" placeholder="e.g., Grilled Chicken Salad" required>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Calories (kcal)</label>
+                    <input type="number" id="calories" placeholder="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Protein (g)</label>
+                    <input type="number" id="protein" placeholder="0" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Carbs (g)</label>
+                    <input type="number" id="carbs" placeholder="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Fat (g)</label>
+                    <input type="number" id="fat" placeholder="0" required>
+                </div>
+            </div>
+            
+            <div class="recipe-box" id="recipeBox" style="display: none;">
+                <h3>📝 Recipe</h3>
+                <p id="recipeText"></p>
+                <p style="margin-top: 8px;"><strong>Serving:</strong> <span id="servingSize"></span></p>
+            </div>
+            
+            <button type="submit" class="btn">Save Food Entry</button>
+            <a href="/food-database" class="btn secondary" style="display: block; text-align: center; text-decoration: none;">📚 Browse Full Database</a>
+        </form>
+        
+        <a href="/" class="back-link">← Back to Dashboard</a>
+    </div>
+    
+    <script>
+        const userId = localStorage.getItem('userId');
+        if (!userId) window.location.href = '/login';
+
+        // Check for pre-selected food from database
+        const selectedFood = localStorage.getItem('selectedFood');
+        if (selectedFood) {
+            try {
+                const food = JSON.parse(selectedFood);
+                document.getElementById('foodName').value = food.name;
+                document.getElementById('calories').value = food.calories;
+                document.getElementById('protein').value = food.protein;
+                document.getElementById('carbs').value = food.carbs;
+                document.getElementById('fat').value = food.fat;
+                document.getElementById('servingSize').textContent = food.servingSize;
+                document.getElementById('recipeText').textContent = food.recipe;
+                document.getElementById('recipeBox').style.display = 'block';
+                localStorage.removeItem('selectedFood');
+            } catch(e) {}
+        }
+        
+        const searchInput = document.getElementById('searchInput');
+        const searchResults = document.getElementById('searchResults');
+        const foodName = document.getElementById('foodName');
+        const calories = document.getElementById('calories');
+        const protein = document.getElementById('protein');
+        const carbs = document.getElementById('carbs');
+        const fat = document.getElementById('fat');
+        const recipeBox = document.getElementById('recipeBox');
+        const recipeText = document.getElementById('recipeText');
+        const servingSize = document.getElementById('servingSize');
+        
+        let searchTimeout;
+        
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            const query = this.value.trim();
+            
+            if (query.length < 2) {
+                searchResults.innerHTML = '';
+                return;
+            }
+            
+            searchTimeout = setTimeout(async () => {
+                try {
+                    const res = await fetch('/api/food/search?q=' + encodeURIComponent(query));
+                    const data = await res.json();
+                    
+                    searchResults.innerHTML = '';
+                    data.foods.forEach(food => {
+                        const div = document.createElement('div');
+                        div.className = 'search-item';
+                        div.innerHTML = `
+                            <span class="search-item-name">${food.name} <span class="category-tag">${food.category}</span></span>
+                            <span class="search-item-calories">${food.calories} kcal</span>
+                        `;
+                        div.addEventListener('click', () => selectFood(food));
+                        searchResults.appendChild(div);
+                    });
+                } catch (e) {
+                    console.error('Search error:', e);
+                }
+            }, 300);
+        });
+        
+        function selectFood(food) {
+            foodName.value = food.name;
+            calories.value = food.calories;
+            protein.value = food.protein;
+            carbs.value = food.carbs;
+            fat.value = food.fat;
+            servingSize.textContent = food.servingSize;
+            recipeText.textContent = food.recipe;
+            recipeBox.style.display = 'block';
+            searchResults.innerHTML = '';
+            searchInput.value = '';
+        }
+        
+        foodName.addEventListener('blur', async function() {
+            const name = this.value.trim();
+            if (name.length < 3) return;
+            
+            try {
+                const res = await fetch('/api/food/get?name=' + encodeURIComponent(name));
+                if (res.ok) {
+                    const food = await res.json();
+                    if (food.name) {
+                        calories.value = food.calories;
+                        protein.value = food.protein;
+                        carbs.value = food.carbs;
+                        fat.value = food.fat;
+                        servingSize.textContent = food.servingSize;
+                        recipeText.textContent = food.recipe;
+                        recipeBox.style.display = 'block';
+                    }
+                }
+            } catch (e) {
+                console.error('Auto-fill error:', e);
+            }
+        });
+        
+        document.getElementById('foodForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                name: foodName.value,
+                calories: parseInt(calories.value),
+                protein: parseInt(protein.value),
+                carbs: parseInt(carbs.value),
+                fat: parseInt(fat.value),
+                userId: userId
+            };
+            
+            try {
+                const res = await fetch('/api/add-food', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await res.json();
+                if (result.success) {
+                    window.location.href = '/';
+                } else {
+                    alert('Error adding food');
+                }
+            } catch (err) {
+                alert('Connection error');
+            }
+        });
+        
+        // Hide results when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                searchResults.innerHTML = '';
+            }
+        });
+    </script>
+</body>
+</html>

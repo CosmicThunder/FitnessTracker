@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitTrack · Food Database</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0a0a0f; color: #fff; padding: 40px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { margin-bottom: 30px; }
+        .filters { display: flex; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; }
+        .filter-btn { padding: 10px 20px; background: #1e293b; border: none; border-radius: 20px; color: #fff; cursor: pointer; }
+        .filter-btn.active { background: #10b981; }
+        .food-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .food-card { background: #0f172a; border-radius: 16px; padding: 20px; border: 1px solid #1e293b; }
+        .food-card h3 { margin-bottom: 8px; color: #60a5fa; cursor: pointer; }
+        .food-card h3:hover { text-decoration: underline; }
+        .food-category { color: #94a3b8; font-size: 14px; margin-bottom: 12px; }
+        .food-nutrients { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+        .nutrient { background: #1e293b; padding: 8px; border-radius: 8px; text-align: center; }
+        .nutrient-value { font-weight: 700; color: #60a5fa; }
+        .nutrient-label { font-size: 12px; color: #94a3b8; }
+        .card-buttons { display: flex; gap: 10px; margin-top: 12px; }
+        .recipe-btn, .select-direct-btn { flex: 1; padding: 10px; border: none; border-radius: 8px; cursor: pointer; font-weight: 500; }
+        .recipe-btn { background: #334155; color: #fff; }
+        .recipe-btn:hover { background: #475569; }
+        .select-direct-btn { background: #10b981; color: #fff; }
+        .select-direct-btn:hover { background: #059669; }
+        .search-box { margin-bottom: 20px; }
+        .search-box input { width: 100%; max-width: 400px; padding: 14px 16px; background: #1e293b; border: 2px solid #334155; border-radius: 12px; color: #fff; font-size: 16px; }
+        .back-link { display: inline-block; margin-top: 30px; color: #94a3b8; text-decoration: none; }
+        
+        /* Modal Styles */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: #0f172a; border-radius: 20px; padding: 30px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; border: 1px solid #1e293b; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h2 { color: #60a5fa; font-size: 24px; }
+        .close-btn { background: none; border: none; color: #94a3b8; font-size: 28px; cursor: pointer; }
+        .close-btn:hover { color: #fff; }
+        .modal-body { margin-bottom: 25px; }
+        .recipe-detail { margin: 15px 0; }
+        .recipe-detail h3 { color: #cbd5e1; margin-bottom: 10px; }
+        .recipe-detail p { color: #94a3b8; line-height: 1.6; background: #1e293b; padding: 15px; border-radius: 12px; }
+        .serving-info { color: #60a5fa; font-weight: 500; margin: 10px 0; }
+        .modal-nutrients { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 0; }
+        .modal-footer { display: flex; gap: 15px; margin-top: 25px; }
+        .modal-btn { flex: 1; padding: 14px; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 16px; }
+        .modal-btn.back { background: #334155; color: #fff; }
+        .modal-btn.back:hover { background: #475569; }
+        .modal-btn.select { background: #10b981; color: #fff; }
+        .modal-btn.select:hover { background: #059669; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 Food Database</h1>
+        
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search foods...">
+        </div>
+        
+        <div class="filters" id="filters">
+            <button class="filter-btn active" data-category="all">All</button>
+            <button class="filter-btn" data-category="Breakfast">Breakfast</button>
+            <button class="filter-btn" data-category="Lunch">Lunch</button>
+            <button class="filter-btn" data-category="Dinner">Dinner</button>
+            <button class="filter-btn" data-category="Snacks">Snacks</button>
+            <button class="filter-btn" data-category="Beverages">Beverages</button>
+            <button class="filter-btn" data-category="Desserts">Desserts</button>
+        </div>
+        
+        <div class="food-grid" id="foodGrid"></div>
+        
+        <a href="/add-food" class="back-link">← Back to Add Food</a>
+    </div>
+    
+    <!-- Recipe Modal -->
+    <div class="modal" id="recipeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalFoodName">Food Name</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <span class="food-category" id="modalCategory">Category</span>
+                <div class="serving-info" id="modalServing">Serving Size</div>
+                
+                <div class="modal-nutrients">
+                    <div class="nutrient">
+                        <div class="nutrient-value" id="modalCalories">0</div>
+                        <div class="nutrient-label">Calories</div>
+                    </div>
+                    <div class="nutrient">
+                        <div class="nutrient-value" id="modalProtein">0</div>
+                        <div class="nutrient-label">Protein (g)</div>
+                    </div>
+                    <div class="nutrient">
+                        <div class="nutrient-value" id="modalCarbs">0</div>
+                        <div class="nutrient-label">Carbs (g)</div>
+                    </div>
+                    <div class="nutrient">
+                        <div class="nutrient-value" id="modalFat">0</div>
+                        <div class="nutrient-label">Fat (g)</div>
+                    </div>
+                </div>
+                
+                <div class="recipe-detail">
+                    <h3>📝 Recipe & Instructions</h3>
+                    <p id="modalRecipe">Recipe details will appear here...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn back" onclick="closeModal()">← Back</button>
+                <button class="modal-btn select" onclick="selectAndGoToAddFood()">Select →</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let allFoods = [];
+        let currentCategory = 'all';
+        let selectedFood = null;
+        
+        async function loadFoods() {
+            try {
+                const res = await fetch('/api/food/all');
+                const data = await res.json();
+                allFoods = data.foods;
+                displayFoods();
+            } catch (e) {
+                console.error('Error loading foods:', e);
+            }
+        }
+        
+        function displayFoods() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allFoods.filter(food => {
+                const matchesCategory = currentCategory === 'all' || food.category === currentCategory;
+                const matchesSearch = food.name.toLowerCase().includes(searchTerm);
+                return matchesCategory && matchesSearch;
+            });
+            
+            const grid = document.getElementById('foodGrid');
+            grid.innerHTML = '';
+            
+            filtered.forEach(food => {
+                const card = document.createElement('div');
+                card.className = 'food-card';
+                card.innerHTML = `
+                    <h3 onclick='showRecipe(${JSON.stringify(food).replace(/'/g, "&apos;")})'>${food.name}</h3>
+                    <div class="food-category">${food.category}</div>
+                    <div class="food-nutrients">
+                        <div class="nutrient"><span class="nutrient-value">${food.calories}</span><br><span class="nutrient-label">Calories</span></div>
+                        <div class="nutrient"><span class="nutrient-value">${food.protein}g</span><br><span class="nutrient-label">Protein</span></div>
+                        <div class="nutrient"><span class="nutrient-value">${food.carbs}g</span><br><span class="nutrient-label">Carbs</span></div>
+                        <div class="nutrient"><span class="nutrient-value">${food.fat}g</span><br><span class="nutrient-label">Fat</span></div>
+                    </div>
+                    <p style="font-size: 13px; color: #94a3b8;">${food.servingSize}</p>
+                    <div class="card-buttons">
+                        <button class="recipe-btn" onclick='showRecipe(${JSON.stringify(food).replace(/'/g, "&apos;")})'>📖 Recipe</button>
+                        <button class="select-direct-btn" onclick='selectFoodDirect(${JSON.stringify(food).replace(/'/g, "&apos;")})'>✓ Select</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+        
+        function showRecipe(food) {
+            selectedFood = food;
+            
+            document.getElementById('modalFoodName').textContent = food.name;
+            document.getElementById('modalCategory').textContent = food.category;
+            document.getElementById('modalServing').textContent = '🍽️ ' + food.servingSize;
+            document.getElementById('modalCalories').textContent = food.calories;
+            document.getElementById('modalProtein').textContent = food.protein;
+            document.getElementById('modalCarbs').textContent = food.carbs;
+            document.getElementById('modalFat').textContent = food.fat;
+            document.getElementById('modalRecipe').textContent = food.recipe;
+            
+            document.getElementById('recipeModal').classList.add('active');
+        }
+        
+        function closeModal() {
+            document.getElementById('recipeModal').classList.remove('active');
+            selectedFood = null;
+        }
+        
+        function selectFoodDirect(food) {
+            localStorage.setItem('selectedFood', JSON.stringify(food));
+            window.location.href = '/add-food';
+        }
+        
+        function selectAndGoToAddFood() {
+            if (selectedFood) {
+                localStorage.setItem('selectedFood', JSON.stringify(selectedFood));
+                window.location.href = '/add-food';
+            }
+        }
+        
+        // Close modal when clicking outside
+        document.getElementById('recipeModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+        
+        // Filter buttons
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentCategory = btn.dataset.category;
+                displayFoods();
+            });
+        });
+        
+        // Search
+        document.getElementById('searchInput').addEventListener('input', displayFoods);
+        
+        // Load on page load
+        loadFoods();
+        
+        // Check for pre-selected food from localStorage (clear it)
+        const preselected = localStorage.getItem('selectedFood');
+        if (preselected) {
+            localStorage.removeItem('selectedFood');
+        }
+    </script>
+</body>
+</html>
